@@ -34,7 +34,7 @@ class Settings:
     # Provedor de IA: "claude" (padrão, para clientes reais) ou "gemini" (testes no plano gratuito)
     ia_provedor: str = os.environ.get("AGENTE_PROVEDOR", "claude").strip().lower()
     gemini_api_key: str = os.environ.get("GEMINI_API_KEY", "")
-    gemini_model: str = os.environ.get("GEMINI_MODELO", "gemini-flash-latest")
+    gemini_model: str = os.environ.get("GEMINI_MODELO", "gemini-3.5-flash-lite")
 
     # Claude
     claude_model: str = os.environ.get("AGENTE_MODELO", "claude-opus-5-5")

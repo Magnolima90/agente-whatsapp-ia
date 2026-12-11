@@ -80,7 +80,7 @@ O agente pode usar o **Gemini** no lugar do Claude, sem mudar nada no atendiment
 ```env
 AGENTE_PROVEDOR=gemini
 GEMINI_API_KEY=sua-chave-do-aistudio.google.com
-GEMINI_MODELO=gemini-flash-latest
+GEMINI_MODELO=gemini-3.5-flash-lite
 ```
 
 > ⚠️ **Só para testes com dados fictícios.** No plano gratuito, o Google pode usar o conteúdo das conversas para melhorar os produtos dele, e há limite de mensagens por minuto e por dia. Para clientes reais, volte para `AGENTE_PROVEDOR=claude`. Não troque de provedor no meio de conversas abertas: o histórico de um não é lido pelo outro.

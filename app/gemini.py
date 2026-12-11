@@ -185,7 +185,14 @@ def ler_resposta(dados: dict[str, Any]) -> RespostaIA:
                 assinatura=p.get("thoughtSignature"),
             ))
         elif p.get("text"):
-            blocos.append(Bloco(type="text", text=p["text"], assinatura=p.get("thoughtSignature")))
+            anterior = blocos[-1] if blocos else None
+            if anterior is not None and anterior.type == "text":
+                # O Gemini pode quebrar um texto em várias partes (até no meio da palavra):
+                # junta de volta, senão o agente separaria os pedaços com quebra de linha.
+                anterior.text += p["text"]
+                anterior.assinatura = anterior.assinatura or p.get("thoughtSignature")
+            else:
+                blocos.append(Bloco(type="text", text=p["text"], assinatura=p.get("thoughtSignature")))
 
     motivo = c.get("finishReason") or "STOP"
     if motivo in BLOQUEIOS:

@@ -108,6 +108,17 @@ def test_resposta_traduz_paradas():
     assert b.to_dict()["gemini_assinatura"] == "SIG"
 
 
+def test_junta_texto_quebrado_em_varias_partes():
+    dados = {"candidates": [{"content": {"parts": [
+        {"text": "A marm", "thoughtSignature": "S"}, {"text": "ita custa R$ 24,00"},
+        {"functionCall": {"name": "transferir_para_humano", "args": {"motivo": "x"}}},
+        {"text": " depois"},
+    ]}, "finishReason": "STOP"}]}
+    r = ler_resposta(dados)
+    assert [b.type for b in r.content] == ["text", "tool_use", "text"]
+    assert r.content[0].text == "A marmita custa R$ 24,00" and r.content[0].assinatura == "S"
+
+
 def test_chave_vai_no_cabecalho_e_nao_na_url():
     g = GeminiFalso([gm_texto("oi")])
     g.beta.messages.create(model="ignorado", max_tokens=10, messages=[{"role": "user", "content": "oi"}],
