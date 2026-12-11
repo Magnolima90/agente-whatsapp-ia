@@ -10,6 +10,7 @@ import anthropic
 
 from .config import Settings
 from .db import Database
+from .gemini import ErroIA, GeminiCliente
 from .knowledge import Empresa
 from .tools import TOOLS, Contexto, executar
 
@@ -149,8 +150,8 @@ class Agente:
                 break
             else:
                 log.warning("Limite de rodadas de ferramentas atingido (conversa %s)", conversa_id)
-        except anthropic.APIError:
-            log.exception("Erro na API do Claude (conversa %s)", conversa_id)
+        except (anthropic.APIError, ErroIA):
+            log.exception("Erro na API de IA (conversa %s)", conversa_id)
             self.db.adicionar_mensagem(conversa_id, "user", texto, texto)
             self.db.registrar_evento(empresa.id, conversa_id, "erro_api")
             return Resposta(MSG_FALHA, transferido=True, motivo="erro na API de IA")
@@ -172,6 +173,12 @@ class Agente:
         return Resposta(resposta_final, ctx.transferido, ctx.motivo_transferencia, ctx.avisos)
 
 
-def criar_cliente() -> anthropic.Anthropic:
+def criar_cliente(settings: Settings | None = None) -> Any:
+    """Cliente de IA conforme AGENTE_PROVEDOR no .env."""
+    if settings is not None and settings.ia_provedor == "gemini":
+        log.warning("Usando o Gemini: indicado só para testes com dados fictícios (veja app/gemini.py).")
+        return GeminiCliente(settings.gemini_api_key, settings.gemini_model)
+    if settings is not None and settings.ia_provedor not in ("", "claude"):
+        raise ValueError(f"AGENTE_PROVEDOR inválido: {settings.ia_provedor!r} (use claude ou gemini)")
     # Lê ANTHROPIC_API_KEY (ou o login do `ant auth login`) do ambiente.
     return anthropic.Anthropic()

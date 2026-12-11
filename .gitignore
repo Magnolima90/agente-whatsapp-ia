@@ -9,3 +9,6 @@ __pycache__/
 .pytest_cache/
 .claude/
 *.log
+
+# Cadastros reais/de teste (com números de telefone): nunca vão para o Git
+empresas-local/

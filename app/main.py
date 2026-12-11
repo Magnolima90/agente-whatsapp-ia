@@ -39,7 +39,7 @@ def create_app(
     empresas = empresas if empresas is not None else carregar_empresas(s.empresas_dir)
     por_id = {e.id: e for e in empresas.values()}
     enviador = enviador or WhatsAppCloud(s.whatsapp_token, s.whatsapp_api_version)
-    agente = agente or Agente(criar_cliente(), db, s)
+    agente = agente or Agente(criar_cliente(s), db, s)
 
     # Uma conversa por vez por cliente: evita duas respostas embaralhadas no histórico.
     travas: defaultdict[tuple[str, str], threading.Lock] = defaultdict(threading.Lock)

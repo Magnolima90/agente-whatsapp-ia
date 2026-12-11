@@ -46,7 +46,7 @@ WhatsApp Cloud API (Meta) ──► POST /webhook  (assinatura HMAC verificada)
 | Camada | Tecnologia |
 |---|---|
 | API HTTP | Python 3.12 + FastAPI |
-| IA | Claude (`claude-opus-5-5`) pelo SDK oficial `anthropic`, com cache de prompt e fallback automático |
+| IA | Claude (`claude-opus-5-5`) pelo SDK oficial `anthropic`, com cache de prompt e fallback automático. Opcional para testes: Google Gemini (plano gratuito) |
 | WhatsApp | **Cloud API oficial da Meta** (sem risco de banimento por API não oficial) |
 | Banco | SQLite (separado por empresa; pronto para trocar por PostgreSQL) |
 | Implantação | Docker |
@@ -72,6 +72,18 @@ uvicorn app.server:app --port 8000
 ```
 
 Para a chave do Claude, na sua máquina dá para usar `ant auth login` em vez de colar uma chave. No servidor, use `ANTHROPIC_API_KEY`.
+
+### Testar sem cartão: Google Gemini
+
+O agente pode usar o **Gemini** no lugar do Claude, sem mudar nada no atendimento (mesmas ferramentas, transferência para humano e histórico):
+
+```env
+AGENTE_PROVEDOR=gemini
+GEMINI_API_KEY=sua-chave-do-aistudio.google.com
+GEMINI_MODELO=gemini-flash-latest
+```
+
+> ⚠️ **Só para testes com dados fictícios.** No plano gratuito, o Google pode usar o conteúdo das conversas para melhorar os produtos dele, e há limite de mensagens por minuto e por dia. Para clientes reais, volte para `AGENTE_PROVEDOR=claude`. Não troque de provedor no meio de conversas abertas: o histórico de um não é lido pelo outro.
 
 **Com Docker:**
 ```bash
@@ -108,7 +120,7 @@ Todas as rotas pedem `Authorization: Bearer <ADMIN_TOKEN>`.
 ```bash
 pytest -q
 ```
-17 testes cobrem o webhook (verificação, assinatura, tamanho, duplicados), o loop com ferramentas, a transferência para humano, o descadastro, as recusas e falhas da IA, o isolamento entre empresas e a exclusão LGPD. Um dos testes usa o **SDK oficial de verdade** contra um servidor falso local, sem gastar créditos.
+25 testes cobrem o webhook (verificação, assinatura, tamanho, duplicados), o loop com ferramentas, a transferência para humano, o descadastro, as recusas e falhas da IA, o adaptador do Gemini, o isolamento entre empresas e a exclusão LGPD. Um dos testes usa o **SDK oficial de verdade** contra um servidor falso local, sem gastar créditos.
 
 ## ⚠️ Limites conhecidos da Fase 1
 

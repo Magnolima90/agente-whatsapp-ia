@@ -31,6 +31,11 @@ class Settings:
     whatsapp_verify_token: str = os.environ.get("WHATSAPP_VERIFY_TOKEN", "")
     whatsapp_api_version: str = os.environ.get("WHATSAPP_API_VERSION", "v23.0")
 
+    # Provedor de IA: "claude" (padrão, para clientes reais) ou "gemini" (testes no plano gratuito)
+    ia_provedor: str = os.environ.get("AGENTE_PROVEDOR", "claude").strip().lower()
+    gemini_api_key: str = os.environ.get("GEMINI_API_KEY", "")
+    gemini_model: str = os.environ.get("GEMINI_MODELO", "gemini-flash-latest")
+
     # Claude
     claude_model: str = os.environ.get("AGENTE_MODELO", "claude-opus-5-5")
     claude_effort: str = os.environ.get("AGENTE_ESFORCO", "low")
