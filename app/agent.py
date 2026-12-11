@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import ssl
 import unicodedata
 from dataclasses import dataclass
 from typing import Any
@@ -181,4 +182,5 @@ def criar_cliente(settings: Settings | None = None) -> Any:
     if settings is not None and settings.ia_provedor not in ("", "claude"):
         raise ValueError(f"AGENTE_PROVEDOR inválido: {settings.ia_provedor!r} (use claude ou gemini)")
     # Lê ANTHROPIC_API_KEY (ou o login do `ant auth login`) do ambiente.
-    return anthropic.Anthropic()
+    # Certificados do sistema operacional, como no envio do WhatsApp (redes com inspeção de HTTPS).
+    return anthropic.Anthropic(http_client=anthropic.DefaultHttpxClient(verify=ssl.create_default_context()))

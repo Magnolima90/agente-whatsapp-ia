@@ -286,3 +286,22 @@ def test_empresas_de_exemplo_carregam():
     assert set(empresas) == {ACAI, SALAO}
     base = empresas[SALAO].base_conhecimento()
     assert "Escova" in base and "Perguntas frequentes" in base
+
+
+# ---------- envio pelo WhatsApp ----------
+def test_envio_whatsapp_trata_erros_sem_derrubar():
+    from app.whatsapp import WhatsAppCloud
+
+    def responde(req: httpx.Request) -> httpx.Response:
+        assert req.headers["Authorization"] == "Bearer tok" and "tok" not in str(req.url)
+        if json.loads(req.content)["to"] == "erro":
+            return httpx.Response(400, json={"error": {"code": 130497, "message": "restricted"}})
+        if json.loads(req.content)["to"] == "rede":
+            raise httpx.ConnectError("falhou")
+        return httpx.Response(200, json={"messages": [{"id": "wamid.x"}]})
+
+    wa = WhatsAppCloud("tok", http=httpx.Client(transport=httpx.MockTransport(responde)))
+    assert wa.enviar_texto("1", "5585", "oi") is True
+    assert wa.enviar_texto("1", "erro", "oi") is False
+    assert wa.enviar_texto("1", "rede", "oi") is False
+    assert WhatsAppCloud("").enviar_texto("1", "5585", "oi") is False

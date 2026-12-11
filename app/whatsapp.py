@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import ssl
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -83,27 +84,40 @@ class Enviador(Protocol):
 class WhatsAppCloud:
     """Envia mensagens de texto pela Cloud API. O token vai no cabeçalho, nunca na URL."""
 
-    def __init__(self, token: str, api_version: str = "v23.0", timeout: float = 15.0):
+    def __init__(self, token: str, api_version: str = "v23.0", timeout: float = 15.0,
+                 http: httpx.Client | None = None):
         self._token = token
         self._base = f"https://graph.facebook.com/{api_version}"
-        self._http = httpx.Client(timeout=timeout)
+        # Certificados do sistema operacional (verificação continua ligada). Necessário em redes
+        # com antivírus/proxy que inspeciona HTTPS: o Windows confia no certificado deles, a lista
+        # embutida do httpx (certifi) não.
+        self._http = http or httpx.Client(timeout=timeout, verify=ssl.create_default_context())
 
     def enviar_texto(self, phone_number_id: str, para: str, texto: str) -> bool:
         if not self._token:
             log.error("WHATSAPP_TOKEN não configurado; mensagem não enviada")
             return False
-        resp = self._http.post(
-            f"{self._base}/{phone_number_id}/messages",
-            headers={"Authorization": f"Bearer {self._token}"},
-            json={
-                "messaging_product": "whatsapp",
-                "to": para,
-                "type": "text",
-                "text": {"body": texto[:4096], "preview_url": False},
-            },
-        )
+        try:
+            resp = self._http.post(
+                f"{self._base}/{phone_number_id}/messages",
+                headers={"Authorization": f"Bearer {self._token}"},
+                json={
+                    "messaging_product": "whatsapp",
+                    "to": para,
+                    "type": "text",
+                    "text": {"body": texto[:4096], "preview_url": False},
+                },
+            )
+        except httpx.HTTPError as e:
+            log.error("Falha de rede ao enviar WhatsApp: %s", e)
+            return False
         if resp.status_code >= 400:
-            # Não registra o corpo inteiro: pode conter dados do cliente.
-            log.error("Falha ao enviar WhatsApp (HTTP %s)", resp.status_code)
+            # Só o código e a mensagem de erro da Meta: o corpo enviado pode ter dados do cliente.
+            try:
+                erro = resp.json().get("error") or {}
+            except ValueError:
+                erro = {}
+            log.error("Falha ao enviar WhatsApp (HTTP %s, código %s): %s",
+                      resp.status_code, erro.get("code"), str(erro.get("message", ""))[:200])
             return False
         return True
