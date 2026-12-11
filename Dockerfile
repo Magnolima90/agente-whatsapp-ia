@@ -10,7 +10,7 @@ COPY app ./app
 COPY empresas ./empresas
 
 # Roda sem privilégios de root
-RUN useradd --create-home agente && mkdir -p /app/data && chown agente /app/data
+RUN useradd --create-home --uid 1000 agente && mkdir -p /app/data && chown agente /app/data
 USER agente
 
 EXPOSE 8000

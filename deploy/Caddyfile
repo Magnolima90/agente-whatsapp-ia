@@ -1,0 +1,24 @@
+# O Caddy pede e renova o certificado HTTPS sozinho para o domínio em DOMINIO.
+{$DOMINIO} {
+	encode gzip
+
+	# Só o que a Meta e o painel precisam; o resto responde 404.
+	@permitido path /webhook /health /admin/*
+	handle @permitido {
+		reverse_proxy agente:8000
+	}
+	handle {
+		respond 404
+	}
+
+	# Limite de tamanho também na borda (o agente já recusa acima de 256 KB).
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+}

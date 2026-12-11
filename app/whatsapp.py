@@ -41,6 +41,36 @@ _DESCRICOES = {
 }
 
 
+@dataclass
+class FalhaEntrega:
+    phone_number_id: str
+    telefone_final: str     # só os 4 últimos dígitos (LGPD: o log não guarda o número inteiro)
+    codigo: int | None
+    titulo: str
+
+
+def extrair_falhas_de_entrega(payload: dict[str, Any]) -> list[FalhaEntrega]:
+    """Status 'failed' que a Meta manda DEPOIS de aceitar o envio (ex.: 130497 bloqueio de país,
+    131047 janela de 24 h fechada). Sem isso a falha fica invisível: o envio tinha dado HTTP 200."""
+    falhas: list[FalhaEntrega] = []
+    for entry in payload.get("entry") or []:
+        for change in entry.get("changes") or []:
+            valor = change.get("value") or {}
+            pnid = str((valor.get("metadata") or {}).get("phone_number_id", ""))
+            for st in valor.get("statuses") or []:
+                if st.get("status") != "failed":
+                    continue
+                erro = (st.get("errors") or [{}])[0]
+                codigo = erro.get("code")
+                falhas.append(FalhaEntrega(
+                    phone_number_id=pnid,
+                    telefone_final=str(st.get("recipient_id", ""))[-4:],
+                    codigo=int(codigo) if isinstance(codigo, int) or str(codigo).isdigit() else None,
+                    titulo=str(erro.get("title") or erro.get("message") or "")[:200],
+                ))
+    return falhas
+
+
 def extrair_mensagens(payload: dict[str, Any]) -> list[MensagemRecebida]:
     """Extrai as mensagens de um evento do webhook. Ignora status de entrega e afins."""
     resultado: list[MensagemRecebida] = []

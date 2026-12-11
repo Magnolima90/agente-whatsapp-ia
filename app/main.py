@@ -17,7 +17,9 @@ from .agent import Agente, criar_cliente
 from .config import Settings, settings as default_settings
 from .db import Database
 from .knowledge import Empresa, carregar_empresas
-from .whatsapp import Enviador, MensagemRecebida, WhatsAppCloud, assinatura_valida, extrair_mensagens
+from .whatsapp import (
+    Enviador, MensagemRecebida, WhatsAppCloud, assinatura_valida, extrair_falhas_de_entrega, extrair_mensagens,
+)
 
 log = logging.getLogger("agente")
 
@@ -115,8 +117,17 @@ def create_app(
         except ValueError:
             raise HTTPException(status_code=400)
 
+        payload = payload if isinstance(payload, dict) else {}
+        for falha in extrair_falhas_de_entrega(payload):
+            empresa = empresas.get(falha.phone_number_id)
+            log.warning("Meta não entregou mensagem para ...%s (código %s): %s",
+                        falha.telefone_final, falha.codigo, falha.titulo)
+            if empresa:
+                db.registrar_evento(empresa.id, None, "falha_entrega",
+                                    {"codigo": falha.codigo, "titulo": falha.titulo})
+
         aceitas = 0
-        for msg in extrair_mensagens(payload if isinstance(payload, dict) else {}):
+        for msg in extrair_mensagens(payload):
             if db.marcar_processada(msg.wamid):  # a Meta pode reenviar o mesmo evento
                 tarefas.add_task(processar, msg)
                 aceitas += 1

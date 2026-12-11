@@ -10,11 +10,11 @@ Atendimento automático no WhatsApp com inteligência artificial (Claude, da Ant
 |---|---|
 | 💬 **Conversa natural** | O Claude entende a mensagem e responde em português, no tom de cada empresa |
 | 📚 **Base de conhecimento por empresa** | Catálogo, preços, horários, entrega, pagamento e perguntas frequentes em um arquivo YAML por cliente |
-| 🧾 **Pedidos, orçamentos e agendamentos** | O agente confirma os detalhes com o cliente e registra a solicitação; o responsável recebe um aviso no WhatsApp |
+| 🧾 **Pedidos, orçamentos e agendamentos** | O agente confirma os detalhes com o cliente e registra a solicitação; o responsável recebe um aviso no WhatsApp. Correções (troco, endereço, item) atualizam o mesmo pedido: o servidor impede pedido duplicado |
 | 👤 **Cadastro do cliente** | Nome, telefone, empresa, interesse e data do primeiro contato |
 | 🙋 **Atendimento humano** | Quando o cliente pede, reclama ou a resposta não está na base, a conversa vai para um atendente e o robô para de responder |
 | 🗂️ **Histórico** | Todas as conversas ficam salvas, separadas por empresa |
-| 📊 **Relatório** | Novos contatos, conversas, transferências e solicitações por período |
+| 📊 **Relatório** | Novos contatos, conversas, transferências, solicitações e mensagens não entregues por período |
 | 🚫 **Descadastro (LGPD)** | "SAIR" funciona sempre, sem IA; rota para apagar todos os dados de um cliente |
 
 Vários negócios usam o mesmo servidor: cada um tem o próprio número de WhatsApp e a própria base de conhecimento. Há exemplos prontos de **açaiteria** e **salão de beleza** em [`empresas/`](empresas/).
@@ -59,7 +59,8 @@ WhatsApp Cloud API (Meta) ──► POST /webhook  (assinatura HMAC verificada)
 - **Proteção contra prompt injection**: instruções fixas dizem que a mensagem do cliente não muda as regras; as ferramentas só fazem ações seguras e limitadas.
 - **Segredos** só no `.env` (fora do Git). O token do WhatsApp vai no cabeçalho, nunca na URL.
 - **Rotas de administração** protegidas por token (comparação em tempo constante).
-- **LGPD**: descadastro sem IA e exclusão completa dos dados de um cliente.
+- **LGPD**: descadastro sem IA, pedidos de exclusão encaminhados a um atendente e exclusão completa dos dados de um cliente. Modelo de [política de privacidade](docs/politica-de-privacidade.html) pronto para publicar.
+- **Certificados do sistema operacional** nas conexões HTTPS (funciona em redes com antivírus/proxy que inspeciona HTTPS), sem desligar a verificação.
 
 ## 🚀 Como rodar
 
@@ -85,18 +86,18 @@ GEMINI_MODELO=gemini-3.5-flash-lite
 
 > ⚠️ **Só para testes com dados fictícios.** No plano gratuito, o Google pode usar o conteúdo das conversas para melhorar os produtos dele, e há limite de mensagens por minuto e por dia. Para clientes reais, volte para `AGENTE_PROVEDOR=claude`. Não troque de provedor no meio de conversas abertas: o histórico de um não é lido pelo outro.
 
-**Com Docker:**
-```bash
-docker build -t agente-whatsapp .
-docker run -p 8000:8000 --env-file .env -v ./data:/app/data agente-whatsapp
-```
+**Em produção (VPS com HTTPS automático):** `docker compose up -d --build`, com o Caddy na frente. Passo a passo completo em [docs/IMPLANTACAO.md](docs/IMPLANTACAO.md).
 
 ### Conectar ao WhatsApp
 1. Crie um app em **developers.facebook.com** com o produto **WhatsApp** e um número.
 2. Em **WhatsApp > Configuração**, cadastre o webhook `https://SEU-DOMINIO/webhook` com o mesmo `WHATSAPP_VERIFY_TOKEN` do `.env`, e assine o campo **messages**.
-3. Copie o **Phone number ID** para o arquivo da empresa em `empresas/`.
+3. Copie o **Phone number ID** para o arquivo da empresa em `empresas-local/` (pasta fora do Git, para cadastros reais com telefones; aponte `EMPRESAS_DIR` para ela).
+4. A conta do WhatsApp precisa de **forma de pagamento** cadastrada (Cobrança e pagamentos → Contas de mensagens) e o **perfil da empresa completo** (nome legal, país e site); sem isso a Meta recusa os envios com o erro 131005. Responder clientes é gratuito.
+5. Números brasileiros antigos são registrados no WhatsApp **sem o 9**: cadastre esse formato na lista de números de teste.
 
-> O webhook precisa de HTTPS público. Em produção use um servidor com domínio (Nginx/Caddy na frente). Para testar no computador, use um túnel (ex.: Cloudflare Tunnel).
+> O webhook precisa de HTTPS público. Em produção use o `docker-compose.yml` (Caddy). Para testar no computador: `cloudflared tunnel --url http://127.0.0.1:8000` (o endereço muda a cada vez).
+
+> Falhas que a Meta avisa depois do envio (ex.: 130497, bloqueio de país) aparecem no log como `Meta não entregou mensagem ... (código NNN)`.
 
 ### Cadastrar uma empresa
 Copie [`empresas/acaiteria-exemplo.yaml`](empresas/acaiteria-exemplo.yaml), troque `id`, `phone_number_id`, `numero_responsavel` e as informações, e reinicie o servidor.
@@ -120,7 +121,7 @@ Todas as rotas pedem `Authorization: Bearer <ADMIN_TOKEN>`.
 ```bash
 pytest -q
 ```
-25 testes cobrem o webhook (verificação, assinatura, tamanho, duplicados), o loop com ferramentas, a transferência para humano, o descadastro, as recusas e falhas da IA, o adaptador do Gemini, o isolamento entre empresas e a exclusão LGPD. Um dos testes usa o **SDK oficial de verdade** contra um servidor falso local, sem gastar créditos.
+30 testes cobrem o webhook (verificação, assinatura, tamanho, duplicados), o loop com ferramentas, a transferência para humano, o descadastro, as recusas e falhas da IA, o adaptador do Gemini, a correção de pedido sem duplicar, as falhas de entrega, o isolamento entre empresas e a exclusão LGPD. Um dos testes usa o **SDK oficial de verdade** contra um servidor falso local, sem gastar créditos.
 
 ## ⚠️ Limites conhecidos da Fase 1
 

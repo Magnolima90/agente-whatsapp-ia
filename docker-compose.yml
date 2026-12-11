@@ -1,0 +1,39 @@
+# Produção numa VPS: agente + Caddy (HTTPS automático com Let's Encrypt).
+# Guia completo: docs/IMPLANTACAO.md
+services:
+  agente:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_PATH: /app/data/agente.db
+      EMPRESAS_DIR: /app/empresas-local
+    volumes:
+      - ./data:/app/data                       # banco SQLite (fazer backup!)
+      - ./empresas-local:/app/empresas-local:ro # cadastros dos clientes (fora do Git)
+    expose:
+      - "8000"                                  # só a rede interna; quem fala com a internet é o Caddy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - agente
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMINIO: "${DOMINIO:?defina DOMINIO no arquivo .env, por exemplo agente.seudominio.com.br}"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,14 @@
+# Nada de segredos, dados de clientes ou ambiente local dentro da imagem
+.env
+.env.*
+!.env.example
+.venv/
+data/
+empresas-local/
+.git/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.log
+tests/
+docs/

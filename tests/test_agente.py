@@ -347,3 +347,22 @@ def test_nao_atualiza_pedido_de_outra_conversa_ou_em_andamento():
     assert erro["is_error"] is True
     assert db.atualizar_solicitacao(sid, "acaiteria-exemplo", outro + 1, "invadido", {}) is False
     assert db.listar_solicitacoes("acaiteria-exemplo")[0]["descricao"] == "pedido de outro cliente"
+
+
+# ---------- falhas de entrega avisadas depois pela Meta ----------
+def test_falha_de_entrega_e_registrada_sem_numero_completo(caplog):
+    c, db, claude, wa = montar([])
+    corpo = json.dumps({"object": "whatsapp_business_account", "entry": [{"changes": [{"value": {
+        "metadata": {"phone_number_id": ACAI},
+        "statuses": [
+            {"id": "w1", "status": "delivered", "recipient_id": "5585999990000"},
+            {"id": "w2", "status": "failed", "recipient_id": "5585999990000",
+             "errors": [{"code": 130497, "title": "Business account is restricted from messaging users in this country."}]},
+        ]}}]}]}).encode()
+    with caplog.at_level("WARNING"):
+        r = enviar(c, corpo)
+    assert r.status_code == 200 and r.json()["aceitas"] == 0
+    assert "130497" in caplog.text and "...0000" in caplog.text and "5585999990000" not in caplog.text
+    ev = db._conn.execute("SELECT dados FROM eventos WHERE tipo = 'falha_entrega'").fetchall()
+    assert len(ev) == 1 and json.loads(ev[0][0])["codigo"] == 130497
+    assert claude.chamadas == [] and wa.enviadas == []

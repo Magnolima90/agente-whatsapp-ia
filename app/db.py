@@ -273,6 +273,9 @@ class Database:
                 "transferidas_humano": um(
                     "SELECT COUNT(*) FROM eventos WHERE empresa_id = ? AND tipo = 'transferido_humano' AND criado_em >= ?",
                     empresa_id, desde),
+                "mensagens_nao_entregues": um(
+                    "SELECT COUNT(*) FROM eventos WHERE empresa_id = ? AND tipo = 'falha_entrega' AND criado_em >= ?",
+                    empresa_id, desde),
                 "solicitacoes": {
                     r[0]: r[1] for r in c.execute(
                         """SELECT tipo, COUNT(*) FROM solicitacoes WHERE empresa_id = ? AND criada_em >= ?
