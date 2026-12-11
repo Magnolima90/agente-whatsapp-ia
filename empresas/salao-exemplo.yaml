@@ -1,0 +1,37 @@
+# Exemplo FICTÍCIO de salão de beleza.
+id: salao-exemplo
+nome: Studio Beleza (exemplo)
+segmento: Salão de beleza
+ativo: true
+
+phone_number_id: "100000000000002"
+numero_responsavel: "5585900000002"
+
+apresentacao: Salão de beleza com atendimento com hora marcada em Fortaleza – CE.
+endereco: Avenida Exemplo, 456 – Centro, Fortaleza – CE
+horario: Terça a sábado, das 9h às 19h. Fechado domingo e segunda.
+pagamento: Pix, cartão de débito e crédito.
+tom: Acolhedor, delicado e profissional.
+
+catalogo:
+  - nome: Escova
+    preco: a partir de R$ 45,00
+    descricao: o valor final depende do comprimento do cabelo
+  - nome: Corte feminino
+    preco: R$ 70,00
+  - nome: Manicure
+    preco: R$ 30,00
+  - nome: Pedicure
+    preco: R$ 35,00
+  - nome: Design de sobrancelha
+    preco: R$ 40,00
+
+faq:
+  - pergunta: Preciso agendar?
+    resposta: Sim, atendemos com hora marcada. Encaixes dependem da agenda do dia.
+  - pergunta: Qual a política de atraso?
+    resposta: Toleramos até 15 minutos de atraso; depois disso o horário pode ser remarcado.
+
+regras:
+  - Para agendar, colete nome, serviço desejado, dia e período preferidos (manhã ou tarde) e registre como agendamento.
+  - Nunca confirme o horário: diga que a equipe vai confirmar a disponibilidade pelo WhatsApp.

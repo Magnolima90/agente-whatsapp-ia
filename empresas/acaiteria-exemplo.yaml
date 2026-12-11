@@ -1,0 +1,48 @@
+# Exemplo FICTÍCIO de açaiteria. Copie este arquivo para cadastrar um cliente novo.
+id: acaiteria-exemplo
+nome: Açaí do Bairro (exemplo)
+segmento: Açaiteria / delivery
+ativo: true
+
+# ID do número na WhatsApp Cloud API (Meta > WhatsApp > Configuração da API)
+phone_number_id: "100000000000001"
+# WhatsApp de quem recebe os avisos de novos pedidos e de transferência (com DDI, só números)
+numero_responsavel: "5585900000001"
+
+apresentacao: >
+  Açaiteria de bairro em Fortaleza – CE. Açaí cremoso batido na hora,
+  servido no copo ou na marmita, com acompanhamentos à vontade.
+endereco: Rua Exemplo, 123 – Bairro Exemplo, Fortaleza – CE
+horario: Todos os dias, das 14h às 23h.
+entrega: >
+  Entrega grátis nos bairros Bairro Exemplo e Vila Exemplo.
+  Outros bairros: taxa de R$ 5,00. Tempo médio: 40 minutos.
+pagamento: Pix, cartão de débito e crédito na entrega, ou dinheiro (informe se precisa de troco).
+tom: Animado, próximo e simpático, com alguns emojis de frutas.
+
+catalogo:
+  - nome: Copo 300 ml
+    preco: R$ 14,00
+    descricao: açaí + 3 acompanhamentos
+  - nome: Copo 500 ml
+    preco: R$ 20,00
+    descricao: açaí + 4 acompanhamentos
+  - nome: Marmita 500 ml
+    preco: R$ 24,00
+    descricao: açaí + 5 acompanhamentos
+  - nome: Marmita 1 litro
+    preco: R$ 40,00
+    descricao: açaí + acompanhamentos à vontade
+  - nome: Acompanhamento extra
+    preco: R$ 2,00
+    descricao: "opções: leite condensado, leite em pó, granola, paçoca, banana, morango, kiwi, M&M's, Nutella (R$ 4,00)"
+
+faq:
+  - pergunta: Vocês têm açaí sem açúcar?
+    resposta: Sim, temos açaí zero açúcar no mesmo preço.
+  - pergunta: Fazem pedido para festa?
+    resposta: Sim! Pedidos acima de 20 unidades precisam de 1 dia de antecedência e a equipe confirma o valor.
+
+regras:
+  - Para fechar um pedido, confirme itens, acompanhamentos, endereço completo e forma de pagamento antes de registrar.
+  - Não confirme horário de entrega exato; diga o tempo médio.
