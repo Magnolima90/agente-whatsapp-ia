@@ -208,6 +208,30 @@ class Database:
             )
             return int(cur.lastrowid)
 
+    def solicitacoes_abertas_da_conversa(self, empresa_id: str, conversa_id: int, tipo: str | None = None) -> list[sqlite3.Row]:
+        """Solicitações ainda 'nova' criadas nesta conversa (para corrigir em vez de duplicar)."""
+        sql = """SELECT * FROM solicitacoes WHERE empresa_id = ? AND status = 'nova' AND id IN (
+                     SELECT CAST(json_extract(dados, '$.id') AS INTEGER) FROM eventos
+                     WHERE empresa_id = ? AND conversa_id = ? AND tipo = 'solicitacao_criada')"""
+        params: list[Any] = [empresa_id, empresa_id, conversa_id]
+        if tipo:
+            sql += " AND tipo = ?"
+            params.append(tipo)
+        with self.tx() as c:
+            return c.execute(sql + " ORDER BY id", params).fetchall()
+
+    def atualizar_solicitacao(
+        self, sid: int, empresa_id: str, contato_id: int, descricao: str, detalhes: dict | None
+    ) -> bool:
+        """Só altera solicitação ainda 'nova', da mesma empresa e do mesmo cliente."""
+        with self.tx() as c:
+            cur = c.execute(
+                """UPDATE solicitacoes SET descricao = ?, detalhes = ?
+                   WHERE id = ? AND empresa_id = ? AND contato_id = ? AND status = 'nova'""",
+                (descricao, json.dumps(detalhes or {}, ensure_ascii=False), sid, empresa_id, contato_id),
+            )
+            return cur.rowcount == 1
+
     def listar_solicitacoes(self, empresa_id: str, status: str | None = None) -> list[dict]:
         sql = """SELECT s.*, ct.nome, ct.telefone FROM solicitacoes s
                  JOIN contatos ct ON ct.id = s.contato_id WHERE s.empresa_id = ?"""

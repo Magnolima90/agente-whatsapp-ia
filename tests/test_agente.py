@@ -305,3 +305,45 @@ def test_envio_whatsapp_trata_erros_sem_derrubar():
     assert wa.enviar_texto("1", "erro", "oi") is False
     assert wa.enviar_texto("1", "rede", "oi") is False
     assert WhatsAppCloud("").enviar_texto("1", "5585", "oi") is False
+
+
+# ---------- correção de pedido sem duplicar ----------
+def test_pedido_repetido_e_bloqueado_e_correcao_atualiza():
+    pedido = {"tipo": "pedido", "descricao": "1 marmita 500g", "observacoes": "dinheiro"}
+    c, db, claude, wa = montar([
+        resposta(ferramenta("t1", "registrar_solicitacao", pedido), stop="tool_use"),
+        resposta(texto("Pedido #1 anotado! Precisa de troco?")),
+        # o modelo tenta registrar de novo: o servidor recusa e ele corrige o existente
+        resposta(ferramenta("t2", "registrar_solicitacao", {**pedido, "observacoes": "troco p/ 50"}), stop="tool_use"),
+        resposta(ferramenta("t3", "atualizar_solicitacao",
+                            {"numero_solicitacao": 1, "descricao": "1 marmita 500g", "observacoes": "dinheiro, troco p/ 50"}),
+                 stop="tool_use"),
+        resposta(texto("Anotei o troco!")),
+    ])
+    enviar(c, evento("quero 1 marmita de 500, pago em dinheiro", wamid="a1"))
+    enviar(c, evento("troco pra 50", wamid="a2"))
+
+    sols = c.get("/admin/acaiteria-exemplo/solicitacoes", headers=ADMIN).json()
+    assert len(sols) == 1
+    assert json.loads(sols[0]["detalhes"])["observacoes"] == "dinheiro, troco p/ 50"
+    resultado_bloqueio = claude.chamadas[3]["messages"][-1]["content"][0]
+    assert resultado_bloqueio["is_error"] is True and "atualizar_solicitacao" in resultado_bloqueio["content"]
+    avisos = [t for _, para, t in wa.enviadas if para != "5585999990000"]
+    assert any("Nova solicitação #1" in t for t in avisos)
+    assert any("#1 ATUALIZADA" in t and "troco p/ 50" in t for t in avisos)
+
+
+def test_nao_atualiza_pedido_de_outra_conversa_ou_em_andamento():
+    c, db, claude, wa = montar([
+        resposta(ferramenta("t1", "atualizar_solicitacao",
+                            {"numero_solicitacao": 999, "descricao": "x", "observacoes": None}), stop="tool_use"),
+        resposta(texto("Vou chamar a equipe.")),
+    ])
+    outro = db.obter_ou_criar_contato("acaiteria-exemplo", "5585000000000", "Outro")["id"]
+    sid = db.criar_solicitacao("acaiteria-exemplo", outro, "pedido", "pedido de outro cliente", {})
+    assert sid != 999
+    enviar(c, evento("muda meu pedido"))
+    erro = claude.chamadas[1]["messages"][-1]["content"][0]
+    assert erro["is_error"] is True
+    assert db.atualizar_solicitacao(sid, "acaiteria-exemplo", outro + 1, "invadido", {}) is False
+    assert db.listar_solicitacoes("acaiteria-exemplo")[0]["descricao"] == "pedido de outro cliente"
